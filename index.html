@@ -1149,7 +1149,7 @@
         const reader = new FileReader();
         reader.onload = (event) => {
           const dataUrl = event.target.result;
-          document.body.style.setProperty('--bg-image', `url("${dataUrl}")`);
+          document.body.style.backgroundImage = `url("${dataUrl}")`;
           localStorage.setItem('chat-bg', dataUrl);
           bgClearBtn.classList.add('visible');
         };
@@ -1159,7 +1159,7 @@
     });
 
     bgClearBtn.addEventListener('click', () => {
-      document.body.style.setProperty('--bg-image', 'none');
+      document.body.style.backgroundImage = 'none';
       localStorage.removeItem('chat-bg');
       bgClearBtn.classList.remove('visible');
     });
@@ -1167,7 +1167,7 @@
     // Load saved background
     const savedBg = localStorage.getItem('chat-bg');
     if (savedBg) {
-      document.body.style.setProperty('--bg-image', `url("${savedBg}")`);
+      document.body.style.backgroundImage = `url("${savedBg}")`;
       bgClearBtn.classList.add('visible');
     }
 
