@@ -10,11 +10,14 @@ app.secret_key = os.getenv('SECRET_KEY', 'fallback-dev-key')
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 MODEL_NAME = "llama2"
-HISTORY_FILE = "chat_history.json"
+HISTORY_DIR = "memory"
+HISTORY_FILE = os.path.join(HISTORY_DIR, "chat_history.json")
 
 
 def load_history():
     """从文件加载对话历史"""
+    if not os.path.exists(HISTORY_DIR):
+        os.makedirs(HISTORY_DIR, exist_ok=True)
     if os.path.exists(HISTORY_FILE):
         try:
             with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
