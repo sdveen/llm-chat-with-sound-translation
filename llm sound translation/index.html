@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="midnight">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>语音转文字</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* ========== Theme Variables ========== */
+    :root,
+    [data-theme="midnight"] {
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #12121a;
+      --bg-card: #1a1a24;
+      --bg-input: #0f0f15;
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.4);
+      --accent-light: #818cf8;
+      --accent-dark: #4f46e5;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border: rgba(255, 255, 255, 0.08);
+      --success: #22c55e;
+      --error: #ef4444;
+      --wave-color: #6366f1;
+    }
+
+    [data-theme="ocean"] {
+      --bg-primary: #0a0f14;
+      --bg-secondary: #111921;
+      --bg-card: #162029;
+      --bg-input: #0d1318;
+      --accent: #06b6d4;
+      --accent-glow: rgba(6, 182, 212, 0.4);
+      --accent-light: #22d3ee;
+      --accent-dark: #0891b2;
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border: rgba(255, 255, 255, 0.06);
+      --success: #10b981;
+      --error: #f43f5e;
+      --wave-color: #06b6d4;
+    }
+
+    [data-theme="forest"] {
+      --bg-primary: #0a0f0a;
+      --bg-secondary: #121a12;
+      --bg-card: #1a2418;
+      --bg-input: #0f150d;
+      --accent: #10b981;
+      --accent-glow: rgba(16, 185, 129, 0.4);
+      --accent-light: #34d399;
+      --accent-dark: #059669;
+      --text-primary: #ecfdf5;
+      --text-secondary: #a7f3d0;
+      --text-muted: #6ee7b7;
+      --border: rgba(255, 255, 255, 0.06);
+      --success: #22c55e;
+      --error: #f87171;
+      --wave-color: #10b981;
+    }
+
+    [data-theme="sunset"] {
+      --bg-primary: #0f0a0a;
+      --bg-secondary: #1a1212;
+      --bg-card: #241a1a;
+      --bg-input: #150d0d;
+      --accent: #f59e0b;
+      --accent-glow: rgba(245, 158, 11, 0.4);
+      --accent-light: #fbbf24;
+      --accent-dark: #d97706;
+      --text-primary: #fef3c7;
+      --text-secondary: #fcd34d;
+      --text-muted: #f59e0b;
+      --border: rgba(255, 255, 255, 0.06);
+      --success: #34d399;
+      --error: #f87171;
+      --wave-color: #f59e0b;
+    }
+
+    [data-theme="nord"] {
+      --bg-primary: #2e3440;
+      --bg-secondary: #3b4252;
+      --bg-card: #434758;
+      --bg-input: #2e3440;
+      --accent: #81a1c1;
+      --accent-glow: rgba(129, 161, 193, 0.4);
+      --accent-light: #a3b8cc;
+      --accent-dark: #5e81ac;
+      --text-primary: #eceff4;
+      --text-secondary: #d8dee9;
+      --text-muted: #8998ab;
+      --border: rgba(255, 255, 255, 0.08);
+      --success: #a3d977;
+      --error: #bf616a;
+      --wave-color: #81a1c1;
+    }
+
+    /* ========== Reset & Base ========== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: var(--bg-primary);
+      background-image: var(--bg-image);
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ========== Background Decorations ========== */
+    .bg-waves {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.06;
+      z-index: 1;
+    }
+
+    .bg-wave {
+      position: absolute;
+      width: 200%;
+      height: 200px;
+      left: -50%;
+      top: 50%;
+      transform: translateY(-50%);
+      background: radial-gradient(ellipse at center, var(--wave-color) 0%, transparent 70%);
+      animation: pulse-wave 4s ease-in-out infinite;
+    }
+
+    .bg-wave:nth-child(2) {
+      animation-delay: -2s;
+      opacity: 0.5;
+    }
+
+    @keyframes pulse-wave {
+      0%, 100% { transform: translateY(-50%) scale(1); opacity: 0.3; }
+      50% { transform: translateY(-50%) scale(1.1); opacity: 0.6; }
+    }
+
+    /* Noise texture overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      opacity: 0.025;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* ========== Layout ========== */
+    .container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 720px;
+      padding: 40px 24px;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 900px;
+    }
+
+    /* ========== Header ========== */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .header h1 {
+      font-size: 1.75rem;
+      font-weight: 300;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .header h1 span {
+      font-weight: 600;
+      background: linear-gradient(135deg, var(--accent-light), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header p {
+      color: var(--text-muted);
+      font-size: 0.813rem;
+      font-weight: 300;
+    }
+
+    /* ========== Theme Selector ========== */
+    .theme-selector {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .theme-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      position: relative;
+    }
+
+    .theme-btn::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      background: inherit;
+    }
+
+    .theme-btn:hover {
+      transform: scale(1.15);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .theme-btn.active {
+      border-color: var(--text-primary);
+      transform: scale(1.1);
+    }
+
+    .theme-btn[data-theme="midnight"] { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+    .theme-btn[data-theme="ocean"] { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+    .theme-btn[data-theme="forest"] { background: linear-gradient(135deg, #10b981, #059669); }
+    .theme-btn[data-theme="sunset"] { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .theme-btn[data-theme="nord"] { background: linear-gradient(135deg, #81a1c1, #5e81ac); }
+
+    /* Theme tooltip */
+    .theme-btn::before {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.688rem;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .theme-btn:hover::before {
+      opacity: 1;
+    }
+
+    /* ========== Main Card ========== */
+    .input-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      backdrop-filter: blur(20px);
+      box-shadow:
+        0 4px 32px rgba(0, 0, 0, 0.4),
+        0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* ========== Chat Container ========== */
+    .chat-container {
+      flex: 1;
+      min-height: 60px;
+      max-height: 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      padding: 16px;
+      margin: -8px -8px 16px -8px;
+      border-radius: 16px;
+      background: var(--bg-secondary);
+      scroll-behavior: smooth;
+    }
+
+    .chat-container.active {
+      min-height: 120px;
+      max-height: 300px;
+    }
+
+    .chat-container::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-container::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .chat-container::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    /* ========== Messages ========== */
+    .message {
+      max-width: 85%;
+      padding: 12px 18px;
+      border-radius: 18px;
+      font-size: 0.938rem;
+      line-height: 1.6;
+      word-break: break-word;
+      animation: message-in 0.3s ease;
+    }
+
+    @keyframes message-in {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: white;
+      border-bottom-right-radius: 6px;
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-bottom-left-radius: 6px;
+    }
+
+    .message.error {
+      align-self: flex-start;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: var(--error);
+    }
+
+    /* ========== Input Section ========== */
+    .input-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .input-wrapper {
+      flex: 1;
+      position: relative;
+    }
+
+    #textInput {
+      width: 100%;
+      height: 56px;
+      background: var(--bg-input);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 0 20px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      color: var(--text-primary);
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    #textInput::placeholder {
+      color: var(--text-muted);
+    }
+
+    #textInput:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-glow);
+    }
+
+    /* ========== Button Row ========== */
+    .button-row {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .voice-btn {
+      flex: 1;
+      height: 52px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .voice-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .voice-btn:hover::before {
+      opacity: 1;
+    }
+
+    .voice-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px var(--accent-glow);
+    }
+
+    .voice-btn:active {
+      transform: translateY(0);
+    }
+
+    .voice-btn.recording {
+      background: linear-gradient(135deg, var(--error), #dc2626);
+    }
+
+    .voice-btn svg {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    /* Sound wave animation */
+    .sound-wave {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 20px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .recording .sound-wave {
+      opacity: 1;
+    }
+
+    .sound-wave span {
+      width: 3px;
+      background: white;
+      border-radius: 2px;
+      animation: wave 0.6s ease-in-out infinite;
+    }
+
+    .sound-wave span:nth-child(1) { height: 6px; animation-delay: 0s; }
+    .sound-wave span:nth-child(2) { height: 12px; animation-delay: 0.1s; }
+    .sound-wave span:nth-child(3) { height: 18px; animation-delay: 0.2s; }
+    .sound-wave span:nth-child(4) { height: 12px; animation-delay: 0.3s; }
+    .sound-wave span:nth-child(5) { height: 6px; animation-delay: 0.4s; }
+
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.5); }
+      50% { transform: scaleY(1); }
+    }
+
+    .mic-icon {
+      display: block;
+    }
+
+    .recording .mic-icon {
+      display: none;
+    }
+
+    .mic-label {
+      display: none;
+    }
+
+    .recording .mic-label {
+      display: block;
+    }
+
+    .recording .mic-icon-label {
+      display: none;
+    }
+
+    /* Send button */
+    .send-btn {
+      flex: 1;
+      height: 52px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--success), #16a34a);
+      color: white;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .send-btn.visible {
+      display: flex;
+    }
+
+    .send-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(34, 197, 94, 0.35);
+    }
+
+    .send-btn:active {
+      transform: translateY(0);
+    }
+
+    .send-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* ========== Status Bar ========== */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.813rem;
+      color: var(--text-muted);
+      transition: all 0.3s;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: all 0.3s;
+    }
+
+    .status-indicator.listening {
+      color: var(--error);
+    }
+
+    .status-indicator.listening .status-dot {
+      background: var(--error);
+      box-shadow: 0 0 8px var(--error);
+      animation: blink 1s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .char-count {
+      font-size: 0.813rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ========== Footer Hints ========== */
+    .footer-hint {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 20px;
+      flex-shrink: 0;
+    }
+
+    .footer-hint span {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer-hint kbd {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.688rem;
+      color: var(--text-secondary);
+    }
+
+    .footer-hint .space-key {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .space-key kbd {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      border-color: var(--accent);
+      color: white;
+    }
+
+    /* ========== Background Upload Button ========== */
+    .bg-upload-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s;
+      backdrop-filter: blur(10px);
+    }
+
+    .bg-upload-btn:hover {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      transform: scale(1.05);
+    }
+
+    .bg-upload-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    #bgUpload {
+      display: none;
+    }
+
+    /* Clear background button */
+    .bg-clear-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 74px;
+      z-index: 100;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s;
+      backdrop-filter: blur(10px);
+    }
+
+    .bg-clear-btn.visible {
+      display: flex;
+    }
+
+    .bg-clear-btn:hover {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      transform: scale(1.05);
+    }
+
+    .bg-clear-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* ========== Responsive ========== */
+    @media (max-width: 600px) {
+      .container {
+        padding: 20px 16px;
+      }
+
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+      }
+
+      .header h1 {
+        font-size: 1.5rem;
+      }
+
+      .input-card {
+        padding: 16px;
+        border-radius: 20px;
+      }
+
+      .voice-btn,
+      .send-btn {
+        height: 48px;
+        font-size: 0.813rem;
+      }
+
+      .footer-hint {
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Background Decorations -->
+  <div class="bg-waves">
+    <div class="bg-wave"></div>
+    <div class="bg-wave"></div>
+  </div>
+
+  <!-- Hidden file input for background upload -->
+  <input type="file" id="bgUpload" accept="image/*">
+
+  <div class="container">
+    <!-- Header with theme selector -->
+    <header class="header">
+      <div class="header-left">
+        <h1>语音<span>转文字</span></h1>
+        <p>智能语音识别与对话助手</p>
+      </div>
+      <div class="theme-selector">
+        <button class="theme-btn active" data-theme="midnight" data-tooltip="Midnight"></button>
+        <button class="theme-btn" data-theme="ocean" data-tooltip="Ocean"></button>
+        <button class="theme-btn" data-theme="forest" data-tooltip="Forest"></button>
+        <button class="theme-btn" data-theme="sunset" data-tooltip="Sunset"></button>
+        <button class="theme-btn" data-theme="nord" data-tooltip="Nord"></button>
+      </div>
+    </header>
+
+    <!-- Main Card -->
+    <div class="input-card">
+      <!-- Chat Messages -->
+      <div class="chat-container" id="chatContainer"></div>
+
+      <!-- Input Section -->
+      <div class="input-section">
+        <div class="input-row">
+          <div class="input-wrapper">
+            <input
+              type="text"
+              id="textInput"
+              placeholder="输入文字或按住语音按钮说话..."
+              autocomplete="off"
+            >
+          </div>
+        </div>
+
+        <!-- Button Row - Separate from input -->
+        <div class="button-row">
+          <button class="voice-btn" id="voiceBtn" title="按住说话">
+            <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+            <div class="sound-wave">
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <span class="mic-label">录音中...</span>
+            <span class="mic-icon-label">按住语音</span>
+          </button>
+          <button class="send-btn" id="sendBtn" title="发送消息">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+            <span>发送</span>
+          </button>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+          <div class="status-indicator" id="statusIndicator">
+            <span class="status-dot"></span>
+            <span id="statusText">准备就绪</span>
+          </div>
+          <div class="char-count">
+            <span id="charCount">0</span> 字符
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Hints -->
+    <div class="footer-hint">
+      <span class="space-key"><kbd>Space</kbd> 按住说话</span>
+      <span><kbd>Enter</kbd> 发送消息</span>
+    </div>
+  </div>
+
+  <!-- Background Upload Button -->
+  <button class="bg-upload-btn" id="bgUploadBtn" title="上传背景图片">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+      <circle cx="9" cy="9" r="2"/>
+      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+    </svg>
+  </button>
+
+  <!-- Clear Background Button -->
+  <button class="bg-clear-btn" id="bgClearBtn" title="清除背景">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="18" y1="6" x2="6" y2="18"/>
+      <line x1="6" y1="6" x2="18" y2="18"/>
+    </svg>
+  </button>
+
+  <script>
+    // ========== Configuration ==========
+    const API_URL = 'http://localhost:5000/chat';
+
+    // ========== DOM Elements ==========
+    const voiceBtn = document.getElementById('voiceBtn');
+    const textInput = document.getElementById('textInput');
+    const statusIndicator = document.getElementById('statusIndicator');
+    const statusText = document.getElementById('statusText');
+    const charCount = document.getElementById('charCount');
+    const chatContainer = document.getElementById('chatContainer');
+    const sendBtn = document.getElementById('sendBtn');
+    const bgUpload = document.getElementById('bgUpload');
+    const bgUploadBtn = document.getElementById('bgUploadBtn');
+    const bgClearBtn = document.getElementById('bgClearBtn');
+
+    // ========== State ==========
+    let isRecording = false;
+    let recognition = null;
+    let isProcessing = false;
+    let isRestarting = false;
+    let spacePressed = false;
+
+    // ========== Character Counter ==========
+    function updateCharCount() {
+      charCount.textContent = textInput.value.length;
+    }
+
+    textInput.addEventListener('input', updateCharCount);
+
+    // ========== Message Display ==========
+    function addMessage(text, type) {
+      const msg = document.createElement('div');
+      msg.className = `message ${type}`;
+      msg.textContent = text;
+      chatContainer.appendChild(msg);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    // ========== TTS ==========
+    function speakText(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'zh-CN';
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+        try {
+          window.speechSynthesis.speak(utterance);
+        } catch (e) {
+          console.warn('TTS error:', e);
+        }
+      }
+    }
+
+    // ========== Send Message ==========
+    async function sendMessage() {
+      const message = textInput.value.trim();
+      if (!message || isProcessing) return;
+
+      isProcessing = true;
+      textInput.value = '';
+      textInput.disabled = true;
+      updateCharCount();
+
+      addMessage(message, 'user');
+      chatContainer.classList.add('active');
+
+      statusText.textContent = '等待回复...';
+      sendBtn.classList.remove('visible');
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000);
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: message }),
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        const data = await response.json();
+
+        if (data.error) {
+          addMessage('错误: ' + data.error, 'error');
+        } else if (data.response) {
+          addMessage(data.response, 'assistant');
+          speakText(data.response);
+        }
+      } catch (e) {
+        addMessage('网络错误，请检查服务器是否运行', 'error');
+      }
+
+      isProcessing = false;
+      textInput.disabled = false;
+      statusText.textContent = '准备就绪';
+    }
+
+    // ========== Speech Recognition ==========
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (!SpeechRecognition) {
+        statusText.textContent = '浏览器不支持语音识别';
+        voiceBtn.style.opacity = '0.5';
+        voiceBtn.style.pointerEvents = 'none';
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'zh-CN';
+
+      recognition.onstart = () => {
+        isRecording = true;
+        voiceBtn.classList.add('recording');
+        statusIndicator.classList.add('listening');
+        statusText.textContent = '正在聆听...';
+      };
+
+      recognition.onend = () => {
+        if (isRecording && !isRestarting) {
+          isRestarting = true;
+          recognition.start();
+        } else {
+          isRecording = false;
+          isRestarting = false;
+          voiceBtn.classList.remove('recording');
+          statusIndicator.classList.remove('listening');
+          statusText.textContent = '准备就绪';
+        }
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === 'no-speech') return;
+        isRecording = false;
+        voiceBtn.classList.remove('recording');
+        statusIndicator.classList.remove('listening');
+        statusText.textContent = '识别出错，请重试';
+      };
+
+      recognition.onresult = (event) => {
+        let finalTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          }
+        }
+        if (finalTranscript) {
+          textInput.value += finalTranscript;
+          updateCharCount();
+        }
+      };
+    }
+
+    function startRecording() {
+      if (!recognition) initSpeechRecognition();
+      if (recognition) {
+        try {
+          recognition.start();
+        } catch (e) {
+          recognition.stop();
+          setTimeout(() => recognition.start(), 100);
+        }
+      }
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      if (recognition) recognition.stop();
+      voiceBtn.classList.remove('recording');
+      statusIndicator.classList.remove('listening');
+      statusText.textContent = '准备就绪';
+    }
+
+    // ========== Space Key Handler ==========
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !e.repeat && document.activeElement !== textInput) {
+        e.preventDefault();
+        spacePressed = true;
+        if (!isRecording) {
+          startRecording();
+        }
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' && spacePressed) {
+        e.preventDefault();
+        spacePressed = false;
+        if (isRecording) {
+          stopRecording();
+        }
+      }
+    });
+
+    // ========== Text Input Handlers ==========
+    textInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    textInput.addEventListener('input', () => {
+      sendBtn.classList.toggle('visible', textInput.value.trim().length > 0);
+    });
+
+    // ========== Button Handlers ==========
+    voiceBtn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      if (!isRecording) {
+        startRecording();
+      }
+    });
+
+    voiceBtn.addEventListener('mouseup', (e) => {
+      e.preventDefault();
+      if (isRecording) {
+        stopRecording();
+      }
+    });
+
+    voiceBtn.addEventListener('mouseleave', (e) => {
+      if (isRecording) {
+        stopRecording();
+      }
+    });
+
+    // Touch events for mobile
+    voiceBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (!isRecording) {
+        startRecording();
+      }
+    });
+
+    voiceBtn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      if (isRecording) {
+        stopRecording();
+      }
+    });
+
+    sendBtn.addEventListener('click', sendMessage);
+
+    // ========== Theme Selector ==========
+    const themeBtns = document.querySelectorAll('.theme-btn');
+
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('chat-theme', theme);
+
+      themeBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === theme);
+      });
+    }
+
+    themeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        setTheme(btn.dataset.theme);
+      });
+    });
+
+    // Load saved theme
+    const savedTheme = localStorage.getItem('chat-theme');
+    if (savedTheme) {
+      setTheme(savedTheme);
+    }
+
+    // ========== Background Upload ==========
+    bgUploadBtn.addEventListener('click', () => {
+      bgUpload.click();
+    });
+
+    bgUpload.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const dataUrl = event.target.result;
+          document.body.style.backgroundImage = `url("${dataUrl}")`;
+          localStorage.setItem('chat-bg', dataUrl);
+          bgClearBtn.classList.add('visible');
+        };
+        reader.readAsDataURL(file);
+      }
+      bgUpload.value = '';
+    });
+
+    bgClearBtn.addEventListener('click', () => {
+      document.body.style.backgroundImage = 'none';
+      localStorage.removeItem('chat-bg');
+      bgClearBtn.classList.remove('visible');
+    });
+
+    // Load saved background
+    const savedBg = localStorage.getItem('chat-bg');
+    if (savedBg) {
+      document.body.style.backgroundImage = `url("${savedBg}")`;
+      bgClearBtn.classList.add('visible');
+    }
+
+    // ========== Initialize ==========
+    initSpeechRecognition();
+
+    if (!('SpeechRecognition' in window) && !('webkitSpeechRecognition' in window)) {
+      statusText.textContent = '请使用 Chrome 或 Edge 浏览器';
+    }
+
+    // Cleanup on unload
+    window.addEventListener('beforeunload', () => {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+  </script>
+</body>
+</html>
