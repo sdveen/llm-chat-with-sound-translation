@@ -160,6 +160,7 @@ def main():
     args = parser.parse_args()
 
     if args.server:
+        load_model()  # Load model first before starting server
         start_http_server(args.host, args.port)
     else:
         # 原有的实时转写模式
