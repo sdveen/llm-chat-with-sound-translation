@@ -1,10 +1,11 @@
 from flask import Flask, request, jsonify, session
 from flask_cors import CORS
 import requests
+import os
 
 app = Flask(__name__)
 CORS(app)
-app.secret_key = 'voice-chat-secret-key'
+app.secret_key = os.getenv('SECRET_KEY', 'fallback-dev-key')
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 MODEL_NAME = "llama2"
@@ -16,9 +17,21 @@ def chat():
     user_message = data.get('message', '')
     use_history = data.get('use_history', True)
 
+    # Validate input
+    if not user_message or not isinstance(user_message, str):
+        return jsonify({"error": "Message is required"}), 400
+    user_message = user_message.strip()
+    if len(user_message) == 0:
+        return jsonify({"error": "Message cannot be empty"}), 400
+    if len(user_message) > 10000:
+        return jsonify({"error": "Message exceeds maximum length of 10000 characters"}), 400
+
     # 获取对话历史
     if use_history:
         history = session.get('history', [])
+        # Limit history size (max 20 exchanges = 40 messages)
+        if len(history) > 40:
+            history = history[-40:]
     else:
         history = []
 
@@ -34,6 +47,10 @@ def chat():
         response.raise_for_status()
         result = response.json()
 
+        # Validate Ollama response structure
+        if 'message' not in result or 'content' not in result.get('message', {}):
+            return jsonify({"error": "Invalid response from Ollama"}), 500
+
         assistant_message = result['message']['content']
 
         # 更新对话历史
@@ -47,7 +64,7 @@ def chat():
             "history": history
         })
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @app.route('/clear', methods=['POST'])
@@ -62,4 +79,4 @@ def health():
 
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=os.getenv('FLASK_DEBUG', 'False') == 'True')
