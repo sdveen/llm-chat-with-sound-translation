@@ -123,10 +123,10 @@
       content: '';
       position: fixed;
       inset: 0;
-      background-image: var(--bg-image, none);
+      background-image: var(--bg-image);
       background-size: cover;
       background-position: center;
-      opacity: 0.4;
+      opacity: 0.5;
       pointer-events: none;
       z-index: 0;
     }
@@ -308,7 +308,9 @@
     /* ========== Chat Container ========== */
     .chat-container {
       flex: 1;
-      display: none;
+      min-height: 60px;
+      max-height: 200px;
+      display: flex;
       flex-direction: column;
       gap: 12px;
       overflow-y: auto;
@@ -320,7 +322,8 @@
     }
 
     .chat-container.active {
-      display: flex;
+      min-height: 120px;
+      max-height: 300px;
     }
 
     .chat-container::-webkit-scrollbar {
