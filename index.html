@@ -514,6 +514,8 @@
   </div>
 
   <script>
+const API_URL = 'http://localhost:5000/chat';
+
 const voiceBtn = document.getElementById('voiceBtn');
 const textInput = document.getElementById('textInput');
 const statusIndicator = document.getElementById('statusIndicator');
@@ -525,6 +527,7 @@ const sendBtn = document.getElementById('sendBtn');
 let isRecording = false;
 let recognition = null;
 let isProcessing = false;
+let isRestarting = false;
 
 // 更新字符计数
 function updateCharCount() {
@@ -550,7 +553,11 @@ function speakText(text) {
         utterance.lang = 'zh-CN';
         utterance.rate = 1.0;
         utterance.pitch = 1.0;
-        window.speechSynthesis.speak(utterance);
+        try {
+            window.speechSynthesis.speak(utterance);
+        } catch (e) {
+            console.warn('TTS error:', e);
+        }
     }
 }
 
@@ -561,6 +568,7 @@ async function sendMessage() {
 
     isProcessing = true;
     textInput.value = '';
+    textInput.disabled = true;
     updateCharCount();
 
     // 显示用户消息
@@ -574,17 +582,21 @@ async function sendMessage() {
     sendBtn.classList.remove('visible');
 
     try {
-        const response = await fetch('http://localhost:5000/chat', {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000);
+        const response = await fetch(API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: message })
+            body: JSON.stringify({ message: message }),
+            signal: controller.signal
         });
+        clearTimeout(timeoutId);
 
         const data = await response.json();
 
         if (data.error) {
             addMessage('错误: ' + data.error, 'error');
-        } else {
+        } else if (data.response) {
             addMessage(data.response, 'assistant');
             speakText(data.response);
         }
@@ -593,6 +605,7 @@ async function sendMessage() {
     }
 
     isProcessing = false;
+    textInput.disabled = false;
     statusText.textContent = '准备就绪';
 }
 
@@ -620,9 +633,12 @@ function initSpeechRecognition() {
     };
 
     recognition.onend = () => {
-        if (isRecording) {
+        if (isRecording && !isRestarting) {
+            isRestarting = true;
             recognition.start();
         } else {
+            isRecording = false;
+            isRestarting = false;
             voiceBtn.classList.remove('recording');
             statusIndicator.classList.remove('listening');
             statusText.textContent = '准备就绪';
@@ -704,6 +720,13 @@ initSpeechRecognition();
 if (!('SpeechRecognition' in window) && !('webkitSpeechRecognition' in window)) {
     statusText.textContent = '请使用 Chrome 或 Edge 浏览器';
 }
+
+// 页面卸载时清理 TTS
+window.addEventListener('beforeunload', () => {
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+    }
+});
 </script>
 </body>
 </html>
