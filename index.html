@@ -115,24 +115,16 @@
     body {
       font-family: 'Outfit', sans-serif;
       background: var(--bg-primary);
+      background-image: var(--bg-image);
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       position: relative;
-    }
-
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background-image: var(--bg-image);
-      background-size: cover;
-      background-position: center;
-      opacity: 0.6;
-      pointer-events: none;
-      z-index: 0;
     }
 
     /* ========== Background Decorations ========== */
